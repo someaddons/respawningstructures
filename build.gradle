@@ -10,7 +10,7 @@ buildscript {
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.neoforged.moddev' version '2.0.147'
     id 'idea'
 }
 
@@ -120,7 +120,7 @@ configurations {
 }
 
 dependencies {
-    implementation "curse.maven:cupboard-326652:7904113"
+    implementation "curse.maven:cupboard-326652:10284252"
 }
 
 
@@ -164,7 +164,81 @@ idea {
         downloadJavadoc = true
     }
 }
+["build", "runClient", "runServer"].each { taskName ->
+    tasks.matching { it.name == taskName }.configureEach {
+        dependsOn("cleanupGradleDaemons")
+    }
+}
 
+tasks.register("cleanupGradleDaemons") {
+    group = "maintenance"
+    description = "Kills old Java processes started directly by IntelliJ"
+
+    doLast {
+        def current = ProcessHandle.current()
+        long currentPid = current.pid()
+
+        def parentOptional = current.parent()
+
+        if (parentOptional.isEmpty()) {
+            println "Current process has no parent"
+            return
+        }
+
+        def idea = parentOptional.get()
+
+        println "IntelliJ PID: ${idea.pid()}"
+        println "Current JVM PID: ${currentPid}"
+
+        def javaProcesses = new ArrayList(
+                idea.children()
+                        .filter { process ->
+                            if (!process.isAlive() || process.pid() == currentPid) {
+                                return false
+                            }
+
+                            String command = process.info()
+                                    .command()
+                                    .orElse("")
+                                    .toLowerCase()
+
+                            return command.endsWith("java.exe") ||
+                                    command.endsWith("java")
+                        }
+                        .map { process ->
+                            [
+                                    process: process,
+                                    started: process.info()
+                                            .startInstant()
+                                            .orElse(java.time.Instant.EPOCH)
+                            ]
+                        }
+                        .toList()
+        )
+
+        // Newest first
+        javaProcesses.sort { a, b ->
+            b.started <=> a.started
+        }
+
+        // Current JVM is already protected separately.
+        // Keep 2 additional newest IntelliJ Java processes.
+        int keepNewest = 2
+
+        println "Found ${javaProcesses.size()} other IntelliJ Java processes"
+
+        javaProcesses.eachWithIndex { entry, index ->
+            def action = index < keepNewest ? "KEEP" : "KILL"
+
+            println "${action}: PID ${entry.process.pid()} started ${entry.started}"
+        }
+
+        javaProcesses.drop(keepNewest).each { entry ->
+            println "Killing PID ${entry.process.pid()}"
+            entry.process.destroyForcibly()
+        }
+    }
+}
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -205,7 +279,8 @@ if (uploaderScript.isFile()) {
 }
 
 curseForgeUploader.putAll([
-        minecraftVersions: ['26.2', '26.3'],
+        minecraftVersions: ['26.4', '26.4.1'],
         loaders          : ['NeoForge'],
+        client           : true,
         server           : true,
 ])

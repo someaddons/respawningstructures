@@ -377,7 +377,7 @@ public class RespawnManager
         structureData.fillStructureStart(level);
         StructureStart structureStart = structureData.getStructureStart();
 
-        if (structureStart == null || !structureStart.isValid())
+        if (structureStart == null)
         {
             return false;
         }

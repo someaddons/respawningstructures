@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(BuriedTreasurePieces.BuriedTreasurePiece.class)
 public class BuriedTreasureChestRespawnFix
 {
-    @ModifyVariable(method = "postProcess", at = @At(value = "STORE"), ordinal = 0)
+    @ModifyVariable(method = "postProcess", at = @At(value = "STORE"), name = "currentState")
     private BlockState replaceChests(final BlockState prev)
     {
         if (RespawnManager.respawnInProgress != null && prev.getBlock() == Blocks.CHEST)
