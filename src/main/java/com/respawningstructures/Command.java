@@ -9,6 +9,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -27,7 +28,7 @@ public class Command
 {
     private static boolean hasGamemasterPermission(final CommandSourceStack stack)
     {
-        return Commands.LEVEL_GAMEMASTERS.check(stack.permissions());
+        return CommandPermissionLevels.LEVEL_GAMEMASTERS.check(stack.permissions());
     }
 
     private static BlockPos chunkOrigin(final ChunkPos pos)
@@ -106,7 +107,7 @@ public class Command
                   context.getSource()
                     .sendSystemMessage(Component.literal("Respawning structure: " +
                             context.getSource()
-                                .registryAccess()
+                                .getServer().registryAccess()
                                 .lookupOrThrow(Registries.STRUCTURE)
                                                              .getKey(sortedStructures.get(0).getValue().getStructure()))
                       .append(Component.literal(" at: " + sortedStructures.get(0).getKey()).withStyle(ChatFormatting.YELLOW)
@@ -183,7 +184,7 @@ public class Command
                     context.getSource()
                       .sendSystemMessage(Component.literal("Set respawn to " + shouldRespawn + " for structure: " +
                               context.getSource()
-                                  .registryAccess()
+                                  .getServer().registryAccess()
                                   .lookupOrThrow(Registries.STRUCTURE)
                                                                .getKey(sortedStructures.get(0).getValue().getStructure()))
                         .append(Component.literal(" at: " + sortedStructures.get(0).getKey()).withStyle(ChatFormatting.YELLOW)
